@@ -22,8 +22,8 @@ export const chains: Record<string, { name: string; color: string }> = {
   TON: { name: 'TON', color: '#0098ea' },
   SOLANA: { name: 'Solana', color: '#14f195' },
 };
-export const terminal = new Set(['confirmed', 'rejected', 'failed', 'refunded', 'expired', 'verification_delivery_failed']);
-export const failedStatuses = new Set(['rejected', 'failed', 'refunded', 'expired', 'verification_delivery_failed']);
+export const terminal = new Set(['confirmed', 'cancelled', 'rejected', 'failed', 'refunded', 'expired', 'verification_delivery_failed']);
+export const failedStatuses = new Set(['cancelled', 'rejected', 'failed', 'refunded', 'expired', 'verification_delivery_failed']);
 export const success = '#4caf50';
 export const usdtAmount = /^\d{1,18}(\.\d{1,6})?$/;
 

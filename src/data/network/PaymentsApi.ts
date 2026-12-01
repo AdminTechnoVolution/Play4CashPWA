@@ -18,6 +18,9 @@ export const paymentsApi = {
   async deposit(key: string, network: string, amount: string) {
     return (await apiClient.post<ApiResponse<PaymentOrder>>('/api/payments/deposits', { network, amount }, { headers: { 'Idempotency-Key': key } })).data.data!;
   },
+  async cancelDeposit(id: string) {
+    return (await apiClient.post<ApiResponse<PaymentOrder>>(`/api/payments/deposits/${id}/cancel`)).data.data!;
+  },
   async quote(network: string, address: string, amount: string) {
     return (await apiClient.post<ApiResponse<WithdrawalQuote>>('/api/payments/withdrawal-quotes', { network, address, amount })).data.data!;
   },

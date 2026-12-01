@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IonInput, IonIcon, IonSpinner } from '@ionic/react';
+import { IonAlert, IonInput, IonIcon, IonSpinner } from '@ionic/react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { alertCircleOutline, checkmarkCircle, checkmarkOutline, closeCircleOutline, copyOutline, hourglassOutline, timeOutline, warningOutline } from 'ionicons/icons';
@@ -59,7 +59,14 @@ const DepositPage: React.FC = () => {
         if (!active) return;
         setBalance(funds); setNetworks(rows); setNetwork(cheapestNetwork(rows, '') ?? rows[0]?.network ?? '');
         const id = sessionStorage.getItem(`${storageKey}:order`);
-        if (id) { const current = await paymentsApi.order(id); if (active) setOrder(current); }
+        if (id) {
+          const current = await paymentsApi.order(id);
+          if (!active) return;
+          // A cancelled deposit is over for the player: open a fresh form instead of the old order.
+          if (current.status === 'cancelled') {
+            sessionStorage.removeItem(`${storageKey}:order`); sessionStorage.removeItem(`${storageKey}:request`);
+          } else setOrder(current);
+        }
       } catch (e) {
         if (active) { setNetworks(current => current ?? []); setError(formatApiMessageForDisplay((e as Error).message)); }
       }
@@ -90,6 +97,19 @@ const DepositPage: React.FC = () => {
   const reset = () => {
     sessionStorage.removeItem(`${storageKey}:order`); sessionStorage.removeItem(`${storageKey}:request`);
     setOrder(null); setAmount(''); setError('');
+  };
+
+  const cancelDeposit = async () => {
+    if (!order) return;
+    setLoading(true); setError('');
+    try {
+      await paymentsApi.cancelDeposit(order.id);
+      reset();
+    } catch (e) {
+      setError(formatApiMessageForDisplay((e as Error).message));
+      // A payment may have arrived meanwhile: show the order as it is now.
+      paymentsApi.order(order.id).then(setOrder).catch(() => {});
+    } finally { setLoading(false); }
   };
 
   return (
@@ -127,7 +147,7 @@ const DepositPage: React.FC = () => {
           </SovereignPrimaryButton>
         </div>
       ) : (
-        <DepositOrderCard order={order} onNew={reset} onHome={() => navigate('/dashboard')} />
+        <DepositOrderCard order={order} cancelling={loading} onCancel={cancelDeposit} onNew={reset} onHome={() => navigate('/dashboard')} />
       )}
     </PaymentsLayout>
   );
@@ -136,9 +156,13 @@ const DepositPage: React.FC = () => {
 /** Fee implied by the provider quote: what the user sends minus what is expected to settle. */
 const quotedFee = (order: PaymentOrder) => Math.max(0, Number(order.payAmount ?? order.amount) - Number(order.expectedCredit));
 
-const DepositOrderCard: React.FC<{ order: PaymentOrder; onNew: () => void; onHome: () => void }> = ({ order, onNew, onHome }) => {
+/** Statuses in which nothing has been paid yet, so the player may still cancel (mirrors the API). */
+const cancellable = new Set(['created', 'waiting']);
+
+const DepositOrderCard: React.FC<{ order: PaymentOrder; cancelling: boolean; onCancel: () => void; onNew: () => void; onHome: () => void }> = ({ order, cancelling, onCancel, onNew, onHome }) => {
   const t = useT();
   const [copied, setCopied] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const isFailed = failedStatuses.has(order.status);
   const isConfirmed = order.status === 'confirmed';
   const credited = formatUsdt(order.credited ?? order.amount);
@@ -200,6 +224,23 @@ const DepositOrderCard: React.FC<{ order: PaymentOrder; onNew: () => void; onHom
       )}
 
       {order.status === 'uncertain' && <p className="p4c-hint" style={{ marginBottom: 0 }}>{t('deposit_uncertain_note')}</p>}
+
+      {cancellable.has(order.status) && (
+        <div className="p4c-actions">
+          <SovereignSecondaryButton onClick={() => setConfirmCancel(true)} loading={cancelling}>{t('deposit_cancel_button')}</SovereignSecondaryButton>
+        </div>
+      )}
+      <IonAlert
+        isOpen={confirmCancel}
+        onDidDismiss={() => setConfirmCancel(false)}
+        header={t('deposit_cancel_confirm_title')}
+        message={t('deposit_cancel_confirm_text')}
+        buttons={[
+          { text: t('deposit_cancel_keep'), role: 'cancel' },
+          { text: t('deposit_cancel_button'), role: 'destructive', handler: onCancel },
+        ]}
+        cssClass="sovereign-alert"
+      />
 
       {terminal.has(order.status) && (
         <div className="p4c-actions">
