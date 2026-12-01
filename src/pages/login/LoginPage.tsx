@@ -319,19 +319,6 @@ const LoginPage: React.FC = () => {
             >
               v{__APP_FULL_VERSION__}
             </div>
-            <IonText>
-              <p
-                style={{
-                  color: 'var(--sovereign-text-muted)',
-                  fontSize: 12,
-                  margin: '10px 0 0',
-                  opacity: 0.7,
-                  letterSpacing: '0.04em',
-                }}
-              >
-                {t('login_by_techno_volution')}
-              </p>
-            </IonText>
           </div>
         </div>
 

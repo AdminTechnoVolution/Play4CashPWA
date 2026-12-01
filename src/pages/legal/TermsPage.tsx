@@ -3,7 +3,7 @@ import LegalLayout, { LegalSections } from './LegalLayout';
 import { t } from '../../i18n/translations';
 
 const SECTIONS = [
-  'OPERATOR', 'DESC', 'ELIGIBILITY', 'ACCOUNT', 'GAMES', 'FEES', 'DEPOSITS', 'WITHDRAWALS', 'AML', 'CONDUCT',
+  'DESC', 'ELIGIBILITY', 'ACCOUNT', 'GAMES', 'FEES', 'DEPOSITS', 'WITHDRAWALS', 'AML', 'CONDUCT',
   'ERRORS', 'CHAT', 'RESPONSIBLE', 'TAXES', 'SUSPENSION', 'AVAILABILITY', 'THIRD', 'IP', 'LIABILITY',
   'INDEMNITY', 'FORCE', 'CLAIMS', 'CHANGES', 'LAW', 'GENERAL', 'CONTACT',
 ] as const;

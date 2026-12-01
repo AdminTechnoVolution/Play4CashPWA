@@ -92,6 +92,13 @@ export function useOrderPolling(order: PaymentOrder | null, onUpdate: (next: Pay
 
 export const PaymentsLayout: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const t = useT();
+  // Warn about simulated funds until the API confirms live payments; an API without the field is sandbox.
+  const [sandbox, setSandbox] = useState(true);
+  useEffect(() => {
+    let active = true;
+    paymentsApi.limits().then(l => { if (active) setSandbox(l.sandbox !== false); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   return (
     <IonPage>
       <IonHeader>
@@ -102,10 +109,10 @@ export const PaymentsLayout: React.FC<{ title: string; children: React.ReactNode
       </IonHeader>
       <IonContent style={{ '--background': 'transparent' } as React.CSSProperties}>
         <div className="p4c-pay">
-          <Notice icon={flaskOutline}>
+          {sandbox && <Notice icon={flaskOutline}>
             <p style={{ color: 'var(--sovereign-gold)', fontWeight: 700 }}>{t('deposit_sandbox_title')}</p>
             <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '12px', marginTop: '4px' }}>{t('deposit_sandbox_text')}</p>
-          </Notice>
+          </Notice>}
           {children}
           <div style={{ height: '40px' }} />
         </div>
