@@ -42,6 +42,16 @@ test.describe('User journey: navigate the current PWA', () => {
     await expect(page.getByRole('button', { name: 'Create deposit', exact: true })).toBeEnabled();
   });
 
+  test('hides the sandbox notice when the API runs on live NOWPayments', async ({ page }) => {
+    // Registered last, so it takes precedence over the fixture's sandbox reply.
+    await page.route('**/api/payments/limits', route => route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, messages: [], data: { depositLimit24h: '1000.000000', sandbox: false } }) }));
+    await page.getByText('Request Withdrawal', { exact: true }).click();
+    await page.waitForURL('**/withdrawal');
+    await expect(page.getByRole('radio', { name: /POLYGON/ })).toBeChecked();
+    await expect(page.getByText('Test payments · NOWPayments sandbox')).toHaveCount(0);
+  });
+
   test('navigates to Request Withdrawal', async ({ page }) => {
     await page.getByText('Request Withdrawal', { exact: true }).click();
     await page.waitForURL('**/withdrawal');

@@ -25,7 +25,7 @@ export async function installBrowserApi(page: Page, email: string): Promise<void
       '/api/user/history'].includes(pathname)) return reply([]);
     if (pathname === '/api/contact-us' && request.method() === 'POST') return reply({ _id: 'browser-contact-fixture' });
     if (pathname === '/api/payments/balance') return reply({ available: '100.000000', reserved: '0.000000' });
-    if (pathname === '/api/payments/limits') return reply({ depositLimit24h: '1000.000000' });
+    if (pathname === '/api/payments/limits') return reply({ depositLimit24h: '1000.000000', sandbox: true });
     // Same shape as the API: deposit networks plus the Polygon payout wallet, which is withdrawal-only.
     if (pathname === '/api/payments/networks') return reply([
       { network: 'TRC20', currency: 'usdttrc20', asset: 'USDT', depositable: true, withdrawable: false },

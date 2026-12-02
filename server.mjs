@@ -65,7 +65,10 @@ function isHashedAsset(pathname) {
 }
 
 function buildCacheControl(pathname) {
-  if (pathname === '/env-config.js' || pathname === '/' || pathname.endsWith('.html')) {
+  // The service worker, its registration script and the manifest decide which app version runs; a cached copy keeps
+  // players on an old release for up to a day, so they are always revalidated.
+  if (pathname === '/env-config.js' || pathname === '/' || pathname.endsWith('.html')
+    || pathname === '/sw.js' || pathname === '/registerSW.js' || pathname === '/manifest.webmanifest') {
     return 'no-store, no-cache, must-revalidate';
   }
 

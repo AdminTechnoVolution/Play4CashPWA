@@ -92,11 +92,12 @@ export function useOrderPolling(order: PaymentOrder | null, onUpdate: (next: Pay
 
 export const PaymentsLayout: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const t = useT();
-  // Warn about simulated funds until the API confirms live payments; an API without the field is sandbox.
-  const [sandbox, setSandbox] = useState(true);
+  // Shown only when the API says payments run on the NOWPayments sandbox. Never assumed: on live, telling players
+  // their money is simulated (while loading or after a failed request) would be false.
+  const [sandbox, setSandbox] = useState(false);
   useEffect(() => {
     let active = true;
-    paymentsApi.limits().then(l => { if (active) setSandbox(l.sandbox !== false); }).catch(() => {});
+    paymentsApi.limits().then(l => { if (active) setSandbox(l.sandbox === true); }).catch(() => {});
     return () => { active = false; };
   }, []);
   return (
