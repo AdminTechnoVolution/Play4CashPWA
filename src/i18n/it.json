@@ -1211,7 +1211,7 @@
   "deposit_expected_fee": "Commissione di rete e servizio ≈",
   "deposit_expected_credit": "Riceverai ≈",
   "withdraw_trc20_only": "I prelievi vengono inviati solo sulla rete TRC20 (Tron). Usa un indirizzo Tron, che inizia con «T».",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "I prelievi sono disponibili solo sulla rete TRC20.",
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "I prelievi sono disponibili solo sulla rete Polygon.",
   "withdraw_max_receivable": "Puoi ricevere fino a %s",
   "withdraw_use_max": "Usa il massimo",
   "withdraw_balance_too_low_for_fee": "Il tuo saldo non copre la commissione di rete di un prelievo.",
@@ -1221,7 +1221,11 @@
   "withdraw_total_exceeds_balance": "Con la commissione, il prelievo addebita {total} e il tuo saldo è {balance}. Puoi ricevere fino a {max}.",
   "withdraw_fee_explainer": "NOWPayments addebita la commissione di rete per inviare i tuoi USDT sulla blockchain. Si aggiunge all’importo che ricevi e viene scalata dal tuo saldo. Play4Cash non applica commissioni aggiuntive. Una volta calcolata, la commissione resta fissa per 2 minuti.",
   "withdraw_fee_locked_note": "Questa commissione resta fissa finché la quotazione è valida.",
-  "INVALID_WITHDRAWAL_ADDRESS": "L’indirizzo non è valido per questa rete. Verifica che sia completo e, su TRC20, che inizi con «T».",
+  "INVALID_WITHDRAWAL_ADDRESS": "L’indirizzo non è valido per questa rete. Verifica che sia completo e che appartenga alla rete indicata.",
   "AMOUNT_MUST_BE_POSITIVE": "L’importo deve essere maggiore di zero.",
-  "INVALID_PROVIDER_FEE": "Non è stato possibile ottenere la commissione di rete. Riprova tra qualche minuto."
+  "INVALID_PROVIDER_FEE": "Non è stato possibile ottenere la commissione di rete. Riprova tra qualche minuto.",
+  "withdraw_polygon_only": "I prelievi vengono inviati solo sulla rete Polygon. Usa un indirizzo Polygon, che inizia con «0x». I fondi inviati a un indirizzo di un’altra rete possono andare persi.",
+  "withdraw_address_format_invalid": "Indirizzo non valido: %s.",
+  "withdraw_address_format_polygon": "un indirizzo Polygon inizia con «0x» e ha 42 caratteri",
+  "PAYOUT_CURRENCY_UNSUPPORTED": "I prelievi non sono disponibili al momento: il fornitore di pagamenti non supporta ancora la rete di prelievo. Il tuo saldo non è stato toccato."
 }

@@ -1248,7 +1248,7 @@
   "deposit_expected_fee": "Network and service fee ≈",
   "deposit_expected_credit": "You will receive ≈",
   "withdraw_trc20_only": "Withdrawals are sent only on the TRC20 (Tron) network. Use a Tron address, which starts with “T”.",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Withdrawals are only available on the TRC20 network.",
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Withdrawals are only available on the Polygon network.",
   "withdraw_max_receivable": "You can receive up to %s",
   "withdraw_use_max": "Use max",
   "withdraw_balance_too_low_for_fee": "Your balance does not cover the network fee of a withdrawal.",
@@ -1258,7 +1258,11 @@
   "withdraw_total_exceeds_balance": "With the fee, this withdrawal takes {total} and your balance is {balance}. You can receive up to {max}.",
   "withdraw_fee_explainer": "NOWPayments charges the network fee to send your USDT on the blockchain. It is added to the amount you receive and taken from your balance. Play4Cash charges no extra fee. When you calculate the fee, it stays fixed for 2 minutes.",
   "withdraw_fee_locked_note": "This fee stays fixed while the quote is valid.",
-  "INVALID_WITHDRAWAL_ADDRESS": "This address is not valid for this network. Check that it is complete and, on TRC20, that it starts with “T”.",
+  "INVALID_WITHDRAWAL_ADDRESS": "This address is not valid for this network. Check that it is complete and belongs to the network shown.",
   "AMOUNT_MUST_BE_POSITIVE": "The amount must be greater than zero.",
-  "INVALID_PROVIDER_FEE": "We could not get the network fee. Please try again in a few minutes."
+  "INVALID_PROVIDER_FEE": "We could not get the network fee. Please try again in a few minutes.",
+  "withdraw_polygon_only": "Withdrawals are sent only on the Polygon network. Use a Polygon address, which starts with “0x”. Funds sent to an address on another network may be lost.",
+  "withdraw_address_format_invalid": "Invalid address: %s.",
+  "withdraw_address_format_polygon": "a Polygon address starts with “0x” and has 42 characters",
+  "PAYOUT_CURRENCY_UNSUPPORTED": "Withdrawals are not available right now: the payment provider does not support the withdrawal network yet. Your balance has not been touched."
 }

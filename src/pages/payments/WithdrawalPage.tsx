@@ -20,6 +20,14 @@ import type { Balance } from './PaymentUi';
 const QUOTE_TTL_MS = 120000;
 const ESTIMATE_DEBOUNCE_MS = 450;
 
+/** Address shape per payout network, checked before asking NOWPayments (which still validates it). */
+const ADDRESS_FORMATS: Record<string, RegExp> = {
+  POLYGON: /^0x[0-9a-fA-F]{40}$/,
+  TRC20: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+};
+/** One-line explanation of which addresses a payout network accepts. */
+const NETWORK_NOTICE: Record<string, string> = { POLYGON: 'withdraw_polygon_only', TRC20: 'withdraw_trc20_only' };
+
 /** Exact USDT subtraction on 6-decimal strings (display only; the server decides what is debited). */
 function minusUsdt(a: string, b: string): string {
   const micro = (v: string) => {
@@ -63,8 +71,8 @@ const WithdrawalPage: React.FC = () => {
       try {
         const [funds, all] = await Promise.all([paymentsApi.balance(), paymentsApi.networks()]);
         if (!active) return;
-        // Payouts only leave on TRC20, where provider liquidity settles; the server enforces it too.
-        const rows = all.filter(n => n.withdrawable !== false);
+        // Payouts only leave from the payout wallet network (Polygon); the server enforces it too.
+        const rows = all.filter(n => n.withdrawable === true);
         setBalance(funds); setNetworks(rows); setNetwork(rows[0]?.network ?? '');
         const id = sessionStorage.getItem(`${storageKey}:order`);
         if (id) { const current = await paymentsApi.order(id); if (active) setOrder(current); }
@@ -123,6 +131,10 @@ const WithdrawalPage: React.FC = () => {
   const maxNet = estimate?.maxNet ?? null;
   const cannotCoverFee = maxNet !== null && Number(maxNet) <= 0;
   const activeNetwork = order?.network ?? quote?.network ?? network;
+  const trimmedAddress = address.trim();
+  const addressFormat = ADDRESS_FORMATS[network];
+  const addressError = trimmedAddress && addressFormat && !addressFormat.test(trimmedAddress)
+    ? t('withdraw_address_format_invalid').replace('%s', network === 'POLYGON' ? t('withdraw_address_format_polygon') : network) : '';
 
   const pasteAddress = async () => {
     try { setAddress((await navigator.clipboard.readText()).trim()); setQuote(null); } catch { /* clipboard not available */ }
@@ -142,12 +154,12 @@ const WithdrawalPage: React.FC = () => {
         <div className="p4c-card">
           <p className="p4c-card-title">{t('withdrawal_destination')}</p>
           <NetworkPicker networks={networks} value={network} disabled={loading} onChange={setNetwork} />
-          {networks?.length === 1 && networks[0].network === 'TRC20' && (
-            <Notice icon={informationCircleOutline}><p>{t('withdraw_trc20_only')}</p></Notice>
+          {networks?.length === 1 && NETWORK_NOTICE[networks[0].network] && (
+            <Notice icon={informationCircleOutline}><p>{t(NETWORK_NOTICE[networks[0].network])}</p></Notice>
           )}
 
           <Label htmlFor="withdraw-address">{t('withdraw_address_label')}</Label>
-          <div className="p4c-field">
+          <div className={`p4c-field${addressError ? ' p4c-field--error' : ''}`}>
             <IonInput id="withdraw-address" className="p4c-mono" value={address} disabled={loading} autocapitalize="off" spellcheck={false}
               placeholder={t('withdraw_address_placeholder').replace('%s', network || 'USDT')}
               onIonInput={e => setAddress(String(e.detail.value ?? ''))} style={{ ...fieldInputStyle, fontSize: '13px' }} />
@@ -155,7 +167,7 @@ const WithdrawalPage: React.FC = () => {
               <button type="button" className="p4c-field-action" disabled={loading} onClick={pasteAddress}>{t('withdraw_paste')}</button>
             )}
           </div>
-          <p className="p4c-hint" />
+          <p className="p4c-hint p4c-hint--error">{addressError}</p>
 
           <Label htmlFor="withdraw-amount">{t('withdraw_amount_label')}</Label>
           <div className={`p4c-field${amountError ? ' p4c-field--error' : ''}`}>
@@ -204,7 +216,7 @@ const WithdrawalPage: React.FC = () => {
           <Notice icon={informationCircleOutline}><p>{t('withdraw_fee_explainer')}</p></Notice>
 
           <SovereignPrimaryButton onClick={requestQuote} loading={loading}
-            disabled={!validAmount || exceedsBalance || feeDoesNotFit || cannotCoverFee || !network || address.trim().length < 10}>
+            disabled={!validAmount || exceedsBalance || feeDoesNotFit || cannotCoverFee || !network || trimmedAddress.length < 10 || !!addressError}>
             {t('withdraw_quote_button')}
           </SovereignPrimaryButton>
         </div>

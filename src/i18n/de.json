@@ -1211,7 +1211,7 @@
   "deposit_expected_fee": "Netzwerk- und Servicegebühr ≈",
   "deposit_expected_credit": "Du erhältst ≈",
   "withdraw_trc20_only": "Auszahlungen werden nur über das TRC20-Netzwerk (Tron) gesendet. Verwende eine Tron-Adresse, die mit „T“ beginnt.",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Auszahlungen sind nur über das TRC20-Netzwerk möglich.",
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Auszahlungen sind nur über das Polygon-Netzwerk möglich.",
   "withdraw_max_receivable": "Du kannst bis zu %s erhalten",
   "withdraw_use_max": "Maximum verwenden",
   "withdraw_balance_too_low_for_fee": "Dein Guthaben deckt die Netzwerkgebühr einer Auszahlung nicht.",
@@ -1221,7 +1221,11 @@
   "withdraw_total_exceeds_balance": "Mit der Gebühr werden {total} abgebucht, dein Guthaben beträgt {balance}. Du kannst bis zu {max} erhalten.",
   "withdraw_fee_explainer": "NOWPayments berechnet die Netzwerkgebühr, um deine USDT über die Blockchain zu senden. Sie kommt zum Betrag hinzu, den du erhältst, und wird von deinem Guthaben abgezogen. Play4Cash erhebt keine zusätzliche Gebühr. Nach der Berechnung bleibt die Gebühr 2 Minuten lang fest.",
   "withdraw_fee_locked_note": "Diese Gebühr bleibt fest, solange das Angebot gültig ist.",
-  "INVALID_WITHDRAWAL_ADDRESS": "Diese Adresse ist für dieses Netzwerk ungültig. Prüfe, ob sie vollständig ist und bei TRC20 mit „T“ beginnt.",
+  "INVALID_WITHDRAWAL_ADDRESS": "Diese Adresse ist für dieses Netzwerk ungültig. Prüfe, ob sie vollständig ist und zum angegebenen Netzwerk gehört.",
   "AMOUNT_MUST_BE_POSITIVE": "Der Betrag muss größer als null sein.",
-  "INVALID_PROVIDER_FEE": "Die Netzwerkgebühr konnte nicht abgerufen werden. Bitte versuche es in einigen Minuten erneut."
+  "INVALID_PROVIDER_FEE": "Die Netzwerkgebühr konnte nicht abgerufen werden. Bitte versuche es in einigen Minuten erneut.",
+  "withdraw_polygon_only": "Auszahlungen werden nur über das Polygon-Netzwerk gesendet. Verwende eine Polygon-Adresse, die mit „0x“ beginnt. An eine Adresse eines anderen Netzwerks gesendete Mittel können verloren gehen.",
+  "withdraw_address_format_invalid": "Ungültige Adresse: %s.",
+  "withdraw_address_format_polygon": "eine Polygon-Adresse beginnt mit „0x“ und hat 42 Zeichen",
+  "PAYOUT_CURRENCY_UNSUPPORTED": "Auszahlungen sind derzeit nicht verfügbar: Der Zahlungsanbieter unterstützt das Auszahlungsnetzwerk noch nicht. Dein Guthaben wurde nicht verändert."
 }

@@ -1211,7 +1211,7 @@
   "deposit_expected_fee": "Taxa de rede e serviço ≈",
   "deposit_expected_credit": "Você receberá ≈",
   "withdraw_trc20_only": "Os saques são enviados apenas pela rede TRC20 (Tron). Use um endereço Tron, que começa com “T”.",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Os saques estão disponíveis apenas pela rede TRC20.",
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Os saques só estão disponíveis pela rede Polygon.",
   "withdraw_max_receivable": "Você pode receber até %s",
   "withdraw_use_max": "Usar máximo",
   "withdraw_balance_too_low_for_fee": "Seu saldo não cobre a taxa de rede de um saque.",
@@ -1221,7 +1221,11 @@
   "withdraw_total_exceeds_balance": "Com a taxa, o saque desconta {total} e seu saldo é {balance}. Você pode receber até {max}.",
   "withdraw_fee_explainer": "A NOWPayments cobra a taxa de rede para enviar seus USDT pela blockchain. Ela é somada ao valor que você recebe e descontada do seu saldo. A Play4Cash não cobra taxa adicional. Ao calcular a taxa, o valor fica fixo por 2 minutos.",
   "withdraw_fee_locked_note": "Esta taxa fica fixa enquanto a cotação estiver válida.",
-  "INVALID_WITHDRAWAL_ADDRESS": "O endereço não é válido para esta rede. Verifique se está completo e, na TRC20, se começa com “T”.",
+  "INVALID_WITHDRAWAL_ADDRESS": "O endereço não é válido para esta rede. Verifique se está completo e se pertence à rede indicada.",
   "AMOUNT_MUST_BE_POSITIVE": "O valor deve ser maior que zero.",
-  "INVALID_PROVIDER_FEE": "Não conseguimos obter a taxa de rede. Tente novamente em alguns minutos."
+  "INVALID_PROVIDER_FEE": "Não conseguimos obter a taxa de rede. Tente novamente em alguns minutos.",
+  "withdraw_polygon_only": "Os saques são enviados apenas pela rede Polygon. Use um endereço Polygon, que começa com “0x”. Fundos enviados para um endereço de outra rede podem ser perdidos.",
+  "withdraw_address_format_invalid": "Endereço inválido: %s.",
+  "withdraw_address_format_polygon": "um endereço Polygon começa com “0x” e tem 42 caracteres",
+  "PAYOUT_CURRENCY_UNSUPPORTED": "Os saques não estão disponíveis no momento: o provedor de pagamentos ainda não suporta a rede de saque. Seu saldo não foi alterado."
 }

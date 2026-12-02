@@ -55,7 +55,9 @@ const DepositPage: React.FC = () => {
     paymentsApi.limits().then(limits => { if (active) setDepositLimit(limits.depositLimit24h); }).catch(() => {});
     (async () => {
       try {
-        const [funds, rows] = await Promise.all([paymentsApi.balance(), paymentsApi.networks()]);
+        const [funds, all] = await Promise.all([paymentsApi.balance(), paymentsApi.networks()]);
+        // Payout-only networks (the Polygon payout wallet) cannot receive player deposits.
+        const rows = all.filter(n => n.depositable !== false);
         if (!active) return;
         setBalance(funds); setNetworks(rows); setNetwork(cheapestNetwork(rows, '') ?? rows[0]?.network ?? '');
         const id = sessionStorage.getItem(`${storageKey}:order`);

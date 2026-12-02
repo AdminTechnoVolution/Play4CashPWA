@@ -19,6 +19,11 @@ export const apiClient: AxiosInstance = axios.create({
   withCredentials: true,
 });
 
+/** Service-unavailable codes safe and useful to show to players as-is. */
+const PLAYER_FACING_UNAVAILABLE = new Set([
+  'PAYOUT_CURRENCY_UNSUPPORTED', 'PAYMENTS_DISABLED', 'NOWPAYMENTS_REQUEST_UNRESOLVED', 'NOWPAYMENTS_REJECTED',
+]);
+
 let refreshPromise: Promise<void> | null = null;
 
 async function doRefresh(): Promise<void> {
@@ -127,7 +132,10 @@ apiClient.interceptors.response.use(
     }
 
     if (status >= 500) {
-      throw new Error('error_try_later_message');
+      // 5xx details stay hidden, except payment codes written for players (all translated) that explain why a
+      // payment cannot proceed right now.
+      const code = extractErrorMessage(error);
+      throw new Error(PLAYER_FACING_UNAVAILABLE.has(code) ? code : 'error_try_later_message');
     }
 
     throw new Error(extractErrorMessage(error));
