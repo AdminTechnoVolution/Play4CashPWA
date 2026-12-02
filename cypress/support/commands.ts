@@ -77,11 +77,6 @@ Cypress.Commands.add('mockDashboardData', (accountOverrides = {}) => {
     body: { success: true, data: [], messages: [] },
   }).as('myTournaments');
 
-  cy.intercept('GET', '**/api/wallets', {
-    statusCode: 200,
-    body: { success: true, data: [], messages: [] },
-  }).as('wallets');
-
   return cy.wrap(account).as('account');
 });
 

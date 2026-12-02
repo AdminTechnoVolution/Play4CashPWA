@@ -35,6 +35,8 @@ test.describe('User journey: navigate the current PWA', () => {
     await expect(page.getByText('Test payments · NOWPayments sandbox')).toBeVisible();
     await expect(page.getByText('USDT network', { exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: /TRC20/ })).toBeChecked();
+    // The Polygon payout wallet is withdrawal-only and never offered for deposits.
+    await expect(page.getByRole('radio', { name: /POLYGON/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create deposit', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '25', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Create deposit', exact: true })).toBeEnabled();
@@ -43,9 +45,34 @@ test.describe('User journey: navigate the current PWA', () => {
   test('navigates to Request Withdrawal', async ({ page }) => {
     await page.getByText('Request Withdrawal', { exact: true }).click();
     await page.waitForURL('**/withdrawal');
-    await expect(page.getByText('You receive', { exact: false })).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: /TRC20/ })).toBeChecked();
+    // No quote and no cost breakdown before an amount is entered.
+    await expect(page.getByText('Review your withdrawal')).toHaveCount(0);
+    await expect(page.getByText('Total to deduct')).toHaveCount(0);
+    // Withdrawals leave only on Polygon; deposit-only networks are not offered.
+    await expect(page.getByRole('radio', { name: /POLYGON/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /TRC20/ })).toHaveCount(0);
+    await expect(page.getByText('You can receive up to 99.93 USDT')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Calculate fee' })).toBeDisabled();
+  });
+
+  test('shows the full cost of a withdrawal and checks the Polygon address', async ({ page }) => {
+    await page.getByText('Request Withdrawal', { exact: true }).click();
+    await page.waitForURL('**/withdrawal');
+    await page.locator('#withdraw-amount input').fill('14');
+    await expect(page.getByText('Total to deduct')).toBeVisible();
+    await expect(page.getByText('14.060452 USDT')).toBeVisible();
+    await expect(page.getByText('85.939548 USDT')).toBeVisible(); // balance after the withdrawal
+
+    await page.locator('#withdraw-address input').fill('TEumHt7rpGuGH3yiqDxhur8x9mjDbpE9DJ');
+    await expect(page.getByText(/Invalid address: a Polygon address starts with/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Calculate fee' })).toBeDisabled();
+
+    await page.locator('#withdraw-address input').fill('0x52908400098527886E0F7030069857D2E4169EE7');
+    await expect(page.getByText(/Invalid address/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Calculate fee' })).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Use max' }).click();
+    await expect(page.locator('#withdraw-amount input')).toHaveValue('99.93');
   });
 
   test('navigates to the history of payments, games and tournaments', async ({ page }) => {

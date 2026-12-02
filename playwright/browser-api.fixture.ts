@@ -22,11 +22,23 @@ export async function installBrowserApi(page: Page, email: string): Promise<void
     if (pathname === '/api/rooms/active') return reply(null);
     if (pathname.startsWith('/api/rooms/game/')) return reply([]);
     if (['/api/tournaments', '/api/tournaments/mine', '/api/tournaments/history', '/api/greetings', '/api/contact-us/mine', '/api/payments/orders',
-      '/api/transactions/recharge/history', '/api/transactions/withdrawal/history', '/api/user/history'].includes(pathname)) return reply([]);
+      '/api/user/history'].includes(pathname)) return reply([]);
     if (pathname === '/api/contact-us' && request.method() === 'POST') return reply({ _id: 'browser-contact-fixture' });
     if (pathname === '/api/payments/balance') return reply({ available: '100.000000', reserved: '0.000000' });
     if (pathname === '/api/payments/limits') return reply({ depositLimit24h: '1000.000000' });
-    if (pathname === '/api/payments/networks') return reply([{ network: 'TRC20', currency: 'usdttrc20', asset: 'USDT' }]);
+    // Same shape as the API: deposit networks plus the Polygon payout wallet, which is withdrawal-only.
+    if (pathname === '/api/payments/networks') return reply([
+      { network: 'TRC20', currency: 'usdttrc20', asset: 'USDT', depositable: true, withdrawable: false },
+      { network: 'POLYGON', currency: 'usdtmatic', asset: 'USDT', depositable: false, withdrawable: true },
+    ]);
+    if (pathname === '/api/payments/withdrawal-estimate') {
+      // Flat 0.060452 USDT provider fee against a 100 USDT balance.
+      const amount = new URL(request.url()).searchParams.get('amount');
+      const fee = 0.060452;
+      const requested = amount ? { net: Number(amount).toFixed(6), fee: fee.toFixed(6), total: (Number(amount) + fee).toFixed(6),
+        enough: Number(amount) + fee <= 100 } : null;
+      return reply({ network: 'POLYGON', asset: 'USDT', available: '100.000000', maxNet: '99.930000', requested, quotedAt: new Date().toISOString() });
+    }
     if (pathname === '/api/payments/deposits' && request.method() === 'POST') return reply({ id: '507f1f77bcf86cd799439013', kind: 'deposit', network: 'TRC20', amount: '10.000000', payAmount: '10.000000', address: 'BROWSER_FIXTURE_NOT_A_REAL_WALLET', status: 'waiting', createdAt: new Date().toISOString() });
     return route.fulfill({ status: 501, contentType: 'application/json', body: JSON.stringify({ message: `Browser fixture missing: ${request.method()} ${pathname}` }) });
   });

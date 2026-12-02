@@ -52,7 +52,6 @@ describe('Authenticated: Settings page', () => {
   beforeEach(() => {
     cy.fakeLogin();
     cy.mockDashboardData();
-    cy.intercept('GET', '**/api/wallets', { statusCode: 200, body: { success: true, data: [], messages: [] } }).as('wallets');
     cy.visit('/settings');
     cy.wait('@userAccount');
   });
