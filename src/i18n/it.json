@@ -1176,6 +1176,7 @@
   "deposit_status_review": "In revisione",
   "deposit_status_uncertain": "Verifica del risultato",
   "deposit_status_cancelled": "Annullato",
+  "deposit_underpaid_note": "È arrivato meno dell'importo richiesto (ad esempio per la commissione di prelievo del tuo exchange). Abbiamo accreditato quanto ricevuto.",
   "deposit_cancel_button": "Annulla deposito",
   "deposit_cancel_confirm_title": "Annullare questo deposito?",
   "deposit_cancel_confirm_text": "Non inviare fondi a questo indirizzo dopo l’annullamento. Se li hai già inviati, non annullare: verranno accreditati una volta confermati.",

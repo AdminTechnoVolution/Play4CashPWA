@@ -188,6 +188,7 @@ const DepositOrderCard: React.FC<{ order: PaymentOrder; cancelling: boolean; onC
         <div className="p4c-result">
           <p className="p4c-result-amount p4c-mono" style={{ color: success }}>+{credited} USDT</p>
           <p className="p4c-result-text">{t('deposit_credited_text').replace('%s', credited)}</p>
+          {order.underpaid && <p className="p4c-hint" style={{ marginBottom: 0 }}>{t('deposit_underpaid_note')}</p>}
         </div>
       ) : isFailed ? (
         <p style={{ color: 'var(--sovereign-text)', fontSize: '13px', lineHeight: 1.6, margin: '0 0 20px' }}>

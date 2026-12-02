@@ -1176,6 +1176,7 @@
   "deposit_status_review": "In Prüfung",
   "deposit_status_uncertain": "Ergebnis wird geprüft",
   "deposit_status_cancelled": "Storniert",
+  "deposit_underpaid_note": "Es ist weniger als der angeforderte Betrag eingegangen (zum Beispiel wegen der Auszahlungsgebühr deiner Börse). Wir haben den erhaltenen Betrag gutgeschrieben.",
   "deposit_cancel_button": "Einzahlung abbrechen",
   "deposit_cancel_confirm_title": "Diese Einzahlung abbrechen?",
   "deposit_cancel_confirm_text": "Sende nach dem Abbrechen keine Guthaben an diese Adresse. Wenn du bereits gesendet hast, brich nicht ab: Sie werden nach der Bestätigung gutgeschrieben.",

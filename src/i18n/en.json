@@ -1213,6 +1213,7 @@
   "deposit_status_review": "Under review",
   "deposit_status_uncertain": "Verifying the result",
   "deposit_status_cancelled": "Cancelled",
+  "deposit_underpaid_note": "Less than the requested amount arrived (for example, because of your exchange's withdrawal fee). We credited what was received.",
   "deposit_cancel_button": "Cancel deposit",
   "deposit_cancel_confirm_title": "Cancel this deposit?",
   "deposit_cancel_confirm_text": "Do not send funds to this address after cancelling. If you already sent them, do not cancel: they will be credited once confirmed.",

@@ -1216,6 +1216,7 @@
   "deposit_status_review": "En revisión",
   "deposit_status_uncertain": "Verificando el resultado",
   "deposit_status_cancelled": "Cancelado",
+  "deposit_underpaid_note": "Llegó menos de lo indicado (por ejemplo, por la comisión de retiro de tu exchange). Acreditamos lo que se recibió.",
   "deposit_cancel_button": "Cancelar recarga",
   "deposit_cancel_confirm_title": "¿Cancelar esta recarga?",
   "deposit_cancel_confirm_text": "No envíes fondos a esta dirección después de cancelar. Si ya los enviaste, no canceles: se acreditarán al confirmarse.",
