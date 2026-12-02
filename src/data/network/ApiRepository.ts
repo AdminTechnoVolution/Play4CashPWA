@@ -4,7 +4,6 @@ import type {
   UserAccountResponse,
   GameResponse,
   GreetingResponse,
-  WalletResponse,
   RoomStatsResponse,
   RoomResponse,
   RoomStatusResponse,
@@ -12,15 +11,6 @@ import type {
   PublicUserStatsResponse,
   CreateRoomRequest,
   BattleshipPlacementRequest,
-  RequestWalletChangePayload,
-  ConfirmWalletChangeRequest,
-  RechargeRequest,
-  RechargeIntentRequest,
-  RechargeIntentResponse,
-  WithdrawalRequest,
-  VerifyWithdrawalRequest,
-  RechargeHistoryItem,
-  WithdrawalHistoryItem,
   GameHistoryItem,
   TournamentHistoryItem,
   TournamentSummary,
@@ -84,10 +74,6 @@ export const apiRepository = {
     return apiService.getGreetings();
   },
 
-  async getWallets(): Promise<WalletResponse[]> {
-    return apiService.getWallets();
-  },
-
   async getRoomStats(): Promise<RoomStatsResponse> {
     return apiService.getRoomStats();
   },
@@ -135,42 +121,6 @@ export const apiRepository = {
 
   async submitBattleshipPlacement(roomId: string, req: BattleshipPlacementRequest): Promise<void> {
     return apiService.submitBattleshipPlacement(roomId, req);
-  },
-
-  async requestWalletChange(req: RequestWalletChangePayload): Promise<void> {
-    return apiService.requestWalletChange(req);
-  },
-
-  async confirmWalletChange(req: ConfirmWalletChangeRequest): Promise<void> {
-    try {
-      await apiService.confirmWalletChange(req);
-    } finally {
-      accountCache = null;
-    }
-  },
-
-  async createRechargeIntent(req: RechargeIntentRequest): Promise<RechargeIntentResponse> {
-    return apiService.createRechargeIntent(req);
-  },
-
-  async recharge(req: RechargeRequest): Promise<void> {
-    return apiService.recharge(req);
-  },
-
-  async withdrawal(req: WithdrawalRequest): Promise<void> {
-    return apiService.withdrawal(req);
-  },
-
-  async verifyWithdrawal(req: VerifyWithdrawalRequest): Promise<void> {
-    return apiService.verifyWithdrawal(req);
-  },
-
-  async getRechargeHistory(): Promise<RechargeHistoryItem[]> {
-    return apiService.getRechargeHistory();
-  },
-
-  async getWithdrawalHistory(): Promise<WithdrawalHistoryItem[]> {
-    return apiService.getWithdrawalHistory();
   },
 
   async getGameHistory(): Promise<GameHistoryItem[]> {

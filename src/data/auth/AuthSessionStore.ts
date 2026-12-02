@@ -6,6 +6,7 @@ const KEYS = {
   REFRESH_TOKEN_LEGACY: 'p4c_refresh_token',
   USER_ACCOUNT: 'p4c_user_account',
   SESSION_VERSION: 'p4c_session_version',
+  /** No longer written; still cleared on logout to remove addresses saved by older versions. */
   WALLET_ADDRESS: 'p4c_wallet_address',
   LANGUAGE: 'p4c_language',
 } as const;
@@ -102,14 +103,6 @@ export function getUserAccount(): UserAccountResponse | null {
   } catch {
     return null;
   }
-}
-
-export function saveWalletAddress(address: string): void {
-  localStorage.setItem(KEYS.WALLET_ADDRESS, address);
-}
-
-export function getWalletAddress(): string | null {
-  return localStorage.getItem(KEYS.WALLET_ADDRESS);
 }
 
 export function saveLanguage(lang: string): void {

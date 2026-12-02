@@ -30,9 +30,6 @@ import {
   arrowDownOutline,
   arrowUpOutline,
   timeOutline,
-  checkmarkCircleOutline,
-  closeCircleOutline,
-  hourglassOutline,
   copyOutline,
   checkmarkOutline,
   returnDownBackOutline,
@@ -45,7 +42,7 @@ import { getUserAccount } from '../../data/auth/AuthSessionStore';
 import { PaymentOrderRow, ReturnRequestCard } from '../payments/PaymentUi';
 import { formatApiMessageForDisplay } from '../../i18n/ApiMessageDisplay';
 import '../../ui/theme/variables.css';
-import type { RechargeHistoryItem, WithdrawalHistoryItem, GameHistoryItem, TournamentHistoryItem } from '../../data/models/ApiModels';
+import type { GameHistoryItem, TournamentHistoryItem } from '../../data/models/ApiModels';
 import { useT } from '../../i18n/translations';
 import { formatUSD } from '../../util/formatCurrency';
 import { tournamentHistoryOutcomeStyle } from '../../util/tournamentUtils';
@@ -57,20 +54,15 @@ const TransactionHistoryPage: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('deposits');
 
-  /** Provider (NowPayments) deposits and withdrawals; the legacy lists below keep older records. */
+  /** NOWPayments deposits and withdrawals, shared by both payment tabs. */
   const [orders, setOrders] = useState<PaymentOrder[]>([]);
-  const [deposits, setDeposits] = useState<RechargeHistoryItem[]>([]);
-  const [withdrawals, setWithdrawals] = useState<WithdrawalHistoryItem[]>([]);
   const [games, setGames] = useState<GameHistoryItem[]>([]);
   const [tournaments, setTournaments] = useState<TournamentHistoryItem[]>([]);
 
-  const [depositsLoading, setDepositsLoading] = useState(false);
-  const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [gamesLoading, setGamesLoading] = useState(false);
   const [tournamentsLoading, setTournamentsLoading] = useState(false);
 
-  const [depositsLoaded, setDepositsLoaded] = useState(false);
-  const [withdrawalsLoaded, setWithdrawalsLoaded] = useState(false);
   const [gamesLoaded, setGamesLoaded] = useState(false);
   const [tournamentsLoaded, setTournamentsLoaded] = useState(false);
   const [copiedRoomId, setCopiedRoomId] = useState('');
@@ -97,37 +89,15 @@ const TransactionHistoryPage: React.FC = () => {
     }
   };
 
-  // A failure here must not hide the legacy list (and vice versa).
   const loadOrders = useCallback(async () => {
+    setOrdersLoading(true);
     try {
       setOrders(await paymentsApi.history());
     } catch (err: any) {
       console.error(formatApiMessageForDisplay(err));
+    } finally {
+      setOrdersLoading(false);
     }
-  }, []);
-
-  const loadDeposits = useCallback(async () => {
-    setDepositsLoading(true);
-    const [legacy] = await Promise.allSettled([apiRepository.getRechargeHistory(), loadOrders()]);
-    if (legacy.status === 'fulfilled') {
-      setDeposits(legacy.value);
-      setDepositsLoaded(true);
-    } else {
-      console.error(formatApiMessageForDisplay(legacy.reason));
-    }
-    setDepositsLoading(false);
-  }, []);
-
-  const loadWithdrawals = useCallback(async () => {
-    setWithdrawalsLoading(true);
-    const [legacy] = await Promise.allSettled([apiRepository.getWithdrawalHistory(), loadOrders()]);
-    if (legacy.status === 'fulfilled') {
-      setWithdrawals(legacy.value);
-      setWithdrawalsLoaded(true);
-    } else {
-      console.error(formatApiMessageForDisplay(legacy.reason));
-    }
-    setWithdrawalsLoading(false);
   }, []);
 
   const loadGames = useCallback(async () => {
@@ -157,18 +127,16 @@ const TransactionHistoryPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    loadDeposits();
+    loadOrders();
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'withdrawals' && !withdrawalsLoaded) loadWithdrawals();
     if (activeTab === 'games' && !gamesLoaded) loadGames();
     if (activeTab === 'tournaments' && !tournamentsLoaded) loadTournaments();
   }, [activeTab]);
 
   const handleRefresh = async (event: CustomEvent<RefresherEventDetail>) => {
-    if (activeTab === 'deposits') await loadDeposits();
-    if (activeTab === 'withdrawals') await loadWithdrawals();
+    if (activeTab === 'deposits' || activeTab === 'withdrawals') await loadOrders();
     if (activeTab === 'games') await loadGames();
     if (activeTab === 'tournaments') await loadTournaments();
     event.detail.complete();
@@ -188,35 +156,6 @@ const TransactionHistoryPage: React.FC = () => {
     }
   };
 
-  const truncate = (str: string, max = 18) =>
-    str.length > max ? `${str.slice(0, 8)}...${str.slice(-6)}` : str;
-
-  const statusColor = (status: string): string => {
-    const s = status.toLowerCase();
-    if (s.includes('success') || s.includes('approved') || s.includes('complete')) return '#4caf50';
-    if (s.includes('pending') || s.includes('processing')) return 'var(--sovereign-gold)';
-    if (s.includes('fail') || s.includes('reject') || s.includes('error')) return 'var(--sovereign-error)';
-    return 'var(--sovereign-text-muted)';
-  };
-
-  const statusIcon = (status: string) => {
-    const s = status.toLowerCase();
-    if (s.includes('success') || s.includes('approved') || s.includes('complete')) return checkmarkCircleOutline;
-    if (s.includes('fail') || s.includes('reject')) return closeCircleOutline;
-    return hourglassOutline;
-  };
-
-  const statusLabel = (status: string): string => {
-    const s = status.toLowerCase();
-    if (s.includes('success') || s.includes('approved') || s.includes('complete'))
-      return t('APP.HISTORY.STATUS_COMPLETED');
-    if (s.includes('pending') || s.includes('processing'))
-      return t('APP.HISTORY.STATUS_PENDING');
-    if (s.includes('fail') || s.includes('reject') || s.includes('error'))
-      return t('APP.HISTORY.STATUS_FAILED');
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
-
   const gameResultStyle = (result: 'win' | 'lose' | 'draw'): { bg: string; color: string; label: string } => {
     if (result === 'win') return { bg: 'rgba(76,175,80,0.15)', color: '#4caf50', label: t('APP.HISTORY.RESULT_WIN') };
     if (result === 'lose') return { bg: 'rgba(207,102,121,0.15)', color: 'var(--sovereign-error)', label: t('APP.HISTORY.RESULT_LOSE') };
@@ -229,15 +168,9 @@ const TransactionHistoryPage: React.FC = () => {
     return item.prize > 0 ? 'win' : 'lose';
   };
 
-  // Provider orders and legacy records share one list per tab, newest first.
-  const depositEntries = [
-    ...orders.filter((o) => o.kind === 'deposit').map((order) => ({ at: Date.parse(order.createdAt), order })),
-    ...deposits.map((legacy) => ({ at: Date.parse(legacy.createdAt), legacy })),
-  ].sort((a, b) => b.at - a.at);
-  const withdrawalEntries = [
-    ...orders.filter((o) => o.kind === 'withdrawal').map((order) => ({ at: Date.parse(order.createdAt), order })),
-    ...withdrawals.map((legacy) => ({ at: Date.parse(legacy.createdAt), legacy })),
-  ].sort((a, b) => b.at - a.at);
+  const newestFirst = (a: PaymentOrder, b: PaymentOrder) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  const depositOrders = orders.filter((o) => o.kind === 'deposit').sort(newestFirst);
+  const withdrawalOrders = orders.filter((o) => o.kind === 'withdrawal').sort(newestFirst);
   const orderCard: React.CSSProperties = {
     background: 'var(--sovereign-surface)',
     border: '1px solid var(--sovereign-border)',
@@ -311,188 +244,21 @@ const TransactionHistoryPage: React.FC = () => {
 
         <div style={{ padding: '8px 16px 40px' }}>
 
-          {/* DEPOSITS TAB */}
-          {activeTab === 'deposits' && (
-            <>
-              {depositsLoading ? (
-                [0, 1, 2, 3].map((i) => <SkeletonItem key={i} />)
-              ) : depositEntries.length === 0 ? (
-                <EmptyState icon={arrowDownOutline} message={t('deposit_history_empty')} />
-              ) : (
-                <IonList style={{ background: 'transparent' }}>
-                  {depositEntries.map((entry, idx) => {
-                    if ('order' in entry) {
-                      return <div key={entry.order.id} style={orderCard}><PaymentOrderRow order={entry.order} /></div>;
-                    }
-                    const item = entry.legacy;
-                    return (
-                    <div
-                      key={`legacy-${idx}`}
-                      style={{
-                        background: 'var(--sovereign-surface)',
-                        border: '1px solid var(--sovereign-border)',
-                        borderRadius: '12px',
-                        padding: '16px',
-                        marginBottom: '8px',
-                        animation: 'fadeInUp 0.4s ease',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div
-                            style={{
-                              width: '36px',
-                              height: '36px',
-                              borderRadius: '10px',
-                              background: 'rgba(76,175,80,0.12)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <IonIcon icon={arrowDownOutline} style={{ color: '#4caf50', fontSize: '18px' }} />
-                          </div>
-                          <div>
-                            <IonText>
-                              <p style={{ color: 'var(--sovereign-text)', fontWeight: '700', fontSize: '15px', margin: 0 }}>
-                                +${formatUSD(item.amount)}
-                              </p>
-                            </IonText>
-                            <IonText>
-                              <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '12px', margin: 0, fontFamily: 'monospace' }}>
-                                {t('transaction_label_tx_id')}: {truncate(item.txId ?? '')}
-                              </p>
-                            </IonText>
-                          </div>
-                        </div>
-
-                        <div style={{ textAlign: 'right' }}>
-                          <div
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              background: `rgba(${item.status.toLowerCase().includes('success') ? '76,175,80' : '138,155,191'},0.12)`,
-                              borderRadius: '6px',
-                              padding: '3px 8px',
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <IonIcon icon={statusIcon(item.status)} style={{ color: statusColor(item.status), fontSize: '12px' }} />
-                            <IonText>
-                              <span style={{ color: statusColor(item.status), fontSize: '11px', fontWeight: '700', textTransform: 'capitalize' }}>
-                                {statusLabel(item.status)}
-                              </span>
-                            </IonText>
-                          </div>
-                          <IonText>
-                            <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '11px', margin: 0 }}>
-                              {formatDate(item.createdAt)}
-                            </p>
-                          </IonText>
-                        </div>
-                      </div>
-                    </div>
-                    );
-                  })}
-                </IonList>
-              )}
-            </>
-          )}
-
-          {/* WITHDRAWALS TAB */}
-          {activeTab === 'withdrawals' && (
-            <>
-              {withdrawalsLoading ? (
-                [0, 1, 2, 3].map((i) => <SkeletonItem key={i} />)
-              ) : withdrawalEntries.length === 0 ? (
-                <EmptyState icon={arrowUpOutline} message={t('withdrawal_history_empty')} />
-              ) : (
-                <IonList style={{ background: 'transparent' }}>
-                  {withdrawalEntries.map((entry, idx) => {
-                    if ('order' in entry) {
-                      return <div key={entry.order.id} style={orderCard}><PaymentOrderRow order={entry.order} /></div>;
-                    }
-                    const item = entry.legacy;
-                    return (
-                    <div
-                      key={`legacy-${idx}`}
-                      style={{
-                        background: 'var(--sovereign-surface)',
-                        border: '1px solid var(--sovereign-border)',
-                        borderRadius: '12px',
-                        padding: '16px',
-                        marginBottom: '8px',
-                        animation: 'fadeInUp 0.4s ease',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div
-                            style={{
-                              width: '36px',
-                              height: '36px',
-                              borderRadius: '10px',
-                              background: 'rgba(201,168,76,0.12)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <IonIcon icon={arrowUpOutline} style={{ color: 'var(--sovereign-gold)', fontSize: '18px' }} />
-                          </div>
-                          <div>
-                            <IonText>
-                              <p style={{ color: 'var(--sovereign-text)', fontWeight: '700', fontSize: '15px', margin: '0 0 2px 0' }}>
-                                -${formatUSD(item.amount)}
-                              </p>
-                            </IonText>
-                            <IonText>
-                              <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '12px', margin: '0 0 1px 0', fontFamily: 'monospace' }}>
-                                {truncate(item.wallet)}
-                              </p>
-                            </IonText>
-                            <IonText>
-                              <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '11px', margin: 0 }}>
-                                {item.network}
-                              </p>
-                            </IonText>
-                          </div>
-                        </div>
-
-                        <div style={{ textAlign: 'right' }}>
-                          <div
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              background: `rgba(${statusColor(item.status) === '#4caf50' ? '76,175,80' : '138,155,191'},0.12)`,
-                              borderRadius: '6px',
-                              padding: '3px 8px',
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <IonIcon icon={statusIcon(item.status)} style={{ color: statusColor(item.status), fontSize: '12px' }} />
-                            <IonText>
-                              <span style={{ color: statusColor(item.status), fontSize: '11px', fontWeight: '700', textTransform: 'capitalize' }}>
-                                {statusLabel(item.status)}
-                              </span>
-                            </IonText>
-                          </div>
-                          <IonText>
-                            <p style={{ color: 'var(--sovereign-text-muted)', fontSize: '11px', margin: 0 }}>
-                              {formatDate(item.createdAt)}
-                            </p>
-                          </IonText>
-                        </div>
-                      </div>
-                    </div>
-                    );
-                  })}
-                </IonList>
-              )}
-            </>
-          )}
+          {/* DEPOSITS AND WITHDRAWALS TABS */}
+          {(activeTab === 'deposits' || activeTab === 'withdrawals') && (() => {
+            const list = activeTab === 'deposits' ? depositOrders : withdrawalOrders;
+            if (ordersLoading) return [0, 1, 2, 3].map((i) => <SkeletonItem key={i} />);
+            if (list.length === 0) {
+              return activeTab === 'deposits'
+                ? <EmptyState icon={arrowDownOutline} message={t('deposit_history_empty')} />
+                : <EmptyState icon={arrowUpOutline} message={t('withdrawal_history_empty')} />;
+            }
+            return (
+              <IonList style={{ background: 'transparent' }}>
+                {list.map((order) => <div key={order.id} style={orderCard}><PaymentOrderRow order={order} /></div>)}
+              </IonList>
+            );
+          })()}
 
           {(activeTab === 'deposits' || activeTab === 'withdrawals') && (
             <div style={{ marginTop: '16px' }}>

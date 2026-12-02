@@ -6,7 +6,6 @@ import type {
   PublicUserStatsResponse,
   GameResponse,
   GreetingResponse,
-  WalletResponse,
   RoomStatsResponse,
   RoomResponse,
   RoomPlayer,
@@ -14,15 +13,6 @@ import type {
   RoomStateResponse,
   CreateRoomRequest,
   BattleshipPlacementRequest,
-  RequestWalletChangePayload,
-  ConfirmWalletChangeRequest,
-  RechargeRequest,
-  RechargeIntentRequest,
-  RechargeIntentResponse,
-  WithdrawalRequest,
-  VerifyWithdrawalRequest,
-  RechargeHistoryItem,
-  WithdrawalHistoryItem,
   GameHistoryItem,
   TournamentSummary,
   TournamentHistoryItem,
@@ -137,31 +127,6 @@ export const apiService = {
     }));
   },
 
-  // ─── Wallets ───────────────────────────────────────────────────────────────
-  async getWallets(): Promise<WalletResponse[]> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res = await apiClient.get<ApiResponse<any[]>>('/api/wallets');
-    const raw = unwrap(res.data);
-    return raw.map((w) => {
-      const network = w.red ?? '';
-      const description = w.description ?? '';
-      const displayLabel = network && description
-        ? `${network} - ${description}`
-        : network || description || (w.address ?? '').slice(0, 12) + '…';
-      return {
-        id: w._id ?? '',
-        coin: w.coin ?? '',
-        address: w.address ?? '',
-        network,
-        description,
-        isActive: w.isActive ?? true,
-        minAmount: w.minAmount ?? 0,
-        fee: w.networkWithdrawalFee ?? 0,
-        displayLabel,
-      };
-    });
-  },
-
   // ─── Rooms ─────────────────────────────────────────────────────────────────
   async getRoomStats(): Promise<RoomStatsResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -271,90 +236,7 @@ export const apiService = {
     await apiClient.post<ApiResponse<void>>(`/api/rooms/${roomId}/battleship/placement`, { ships });
   },
 
-  // ─── Wallet / Finance ──────────────────────────────────────────────────────
-  // POST /api/user/request-wallet-change then POST /api/user/confirm-wallet-change (OTP by email)
-
-  async requestWalletChange(req: RequestWalletChangePayload): Promise<void> {
-    const res = await apiClient.post<ApiResponse<void>>('/api/user/request-wallet-change', req);
-    if (!res.data?.success) {
-      throw new Error(res.data?.messages?.[0] ?? res.data?.message ?? 'error_try_later_message');
-    }
-  },
-
-  async confirmWalletChange(req: ConfirmWalletChangeRequest): Promise<void> {
-    const res = await apiClient.post<ApiResponse<void>>('/api/user/confirm-wallet-change', req);
-    if (!res.data?.success) {
-      throw new Error(res.data?.messages?.[0] ?? res.data?.message ?? 'error_try_later_message');
-    }
-  },
-
-  // POST /api/transactions/recharge/intent — reserve an exact amount before sending funds.
-  async createRechargeIntent(req: RechargeIntentRequest): Promise<RechargeIntentResponse> {
-    const res = await apiClient.post<ApiResponse<RechargeIntentResponse>>(
-      '/api/transactions/recharge/intent',
-      req,
-    );
-    return unwrap(res.data);
-  },
-
-  // Android: POST /api/transactions/recharge with { txId, coin }
-  async recharge(req: RechargeRequest): Promise<void> {
-    const idempotencyKey = req.idempotencyKey ?? createIdempotencyKey();
-    await apiClient.post<ApiResponse<void>>('/api/transactions/recharge', req, {
-      headers: { 'Idempotency-Key': idempotencyKey },
-    });
-  },
-
-  // Android: POST /api/transactions/withdrawal with { amount } only
-  async withdrawal(req: WithdrawalRequest): Promise<void> {
-    const res = await apiClient.post<ApiResponse<void>>('/api/transactions/withdrawal', req);
-    if (!res.data?.success) {
-      throw new Error(res.data?.message ?? res.data?.messages?.[0] ?? 'error_try_later_message');
-    }
-  },
-
-  // Android: POST /api/transactions/verify-withdrawal with { verification_code }
-  async verifyWithdrawal(req: VerifyWithdrawalRequest): Promise<void> {
-    const res = await apiClient.post<ApiResponse<void>>('/api/transactions/verify-withdrawal', req);
-    if (!res.data?.success) {
-      throw new Error(res.data?.messages?.[0] ?? res.data?.message ?? 'error_try_later_message');
-    }
-  },
-
   // ─── History ───────────────────────────────────────────────────────────────
-  // Android: GET /api/transactions/recharge/history
-
-  async getRechargeHistory(): Promise<RechargeHistoryItem[]> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res = await apiClient.get<ApiResponse<any[]>>('/api/transactions/recharge/history');
-    const raw = unwrap(res.data);
-    return raw.map((item) => ({
-      amount: item.amount ?? 0,
-      coin: item.coin ?? 'USDT',
-      txId: item.txId,
-      wallet: item.wallet ?? '',
-      network: item.network ?? '',
-      status: item.status ?? '',
-      createdAt: item.created_at ?? item.createdAt ?? '',
-    }));
-  },
-
-  // Android: GET /api/transactions/withdrawal/history
-  async getWithdrawalHistory(): Promise<WithdrawalHistoryItem[]> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res = await apiClient.get<ApiResponse<any[]>>('/api/transactions/withdrawal/history');
-    const raw = unwrap(res.data);
-    return raw.map((item) => ({
-      amount: item.amount ?? 0,
-      coin: item.coin ?? 'USDT',
-      wallet: item.wallet ?? '',
-      network: item.network ?? '',
-      txFee: item.tx_fee,
-      status: item.status ?? '',
-      createdAt: item.created_at ?? item.createdAt ?? '',
-    }));
-  },
-
   // Android: GET /api/user/history
   async getGameHistory(): Promise<GameHistoryItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -489,12 +371,6 @@ export const apiService = {
   },
 };
 
-function createIdempotencyKey(): string {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

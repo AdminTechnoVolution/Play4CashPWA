@@ -134,69 +134,6 @@ export interface BattleshipPlacementRequest {
   ships: ShipPlacement[];
 }
 
-// POST /api/transactions/withdrawal — Android: { amount: Int } only
-export interface WithdrawalRequest {
-  amount: number;
-}
-
-// POST /api/transactions/verify-withdrawal — Android: { verification_code: String }
-export interface VerifyWithdrawalRequest {
-  verification_code: string;
-}
-
-// POST /api/transactions/recharge — Android: { txId, coin: "usdt" }
-export interface RechargeRequest {
-  txId: string;
-  coin: string;
-  /** Stable per-submit key so retries do not duplicate the recharge. */
-  idempotencyKey?: string;
-}
-
-// POST /api/transactions/recharge/intent — reserves an exact deposit amount before funds are sent.
-export interface RechargeIntentRequest {
-  coin: string;
-  network: string;
-  amount: number;
-}
-
-export interface RechargeIntentResponse {
-  intentId: string;
-  coin: string;
-  network: string;
-  /** Shared platform wallet address to send funds to. */
-  address: string;
-  /** Exact amount (with a small unique fingerprint) the user must send. */
-  exactAmount: number;
-  /** Reservation deadline — the intent stops being claimable after this. */
-  expiresAt: string;
-}
-
-// POST /api/user/request-wallet-change — { wallet, coin, network }; OTP emailed.
-export interface RequestWalletChangePayload {
-  wallet: string;
-  coin: string;
-  network: string;
-}
-
-// POST /api/user/confirm-wallet-change
-export interface ConfirmWalletChangeRequest {
-  verification_code: string;
-}
-
-// ─── Wallets ───────────────────────────────────────────────────────────────────
-// Normalized — ApiService maps red→network, networkWithdrawalFee→fee
-export interface WalletResponse {
-  id: string;
-  coin: string;
-  address: string;
-  network: string;
-  description: string;
-  isActive: boolean;
-  minAmount: number;
-  fee: number;
-  displayLabel: string;
-}
-
 // ─── Greetings ─────────────────────────────────────────────────────────────────
 // Normalized — ApiService maps _id→id
 export interface GreetingResponse {
@@ -205,27 +142,6 @@ export interface GreetingResponse {
 }
 
 // ─── History ───────────────────────────────────────────────────────────────────
-// Normalized — ApiService maps created_at→createdAt, etc.
-export interface RechargeHistoryItem {
-  amount: number;
-  coin: string;
-  txId?: string;
-  wallet: string;
-  network: string;
-  status: string;
-  createdAt: string;
-}
-
-export interface WithdrawalHistoryItem {
-  amount: number;
-  coin: string;
-  wallet: string;
-  network: string;
-  txFee?: number;
-  status: string;
-  createdAt: string;
-}
-
 export interface GameHistoryItem {
   roomId: string;
   gameName: string;
