@@ -6,6 +6,11 @@ export interface PaymentNetwork { network: string; currency: string; asset: 'USD
 export interface PaymentOrder { id: string; kind: 'deposit' | 'withdrawal'; network: string; amount: string; fee?: string;
   net?: string; credited?: string; status: string; address?: string; payAmount?: string; expectedCredit?: string; createdAt: string; reviewReason?: string; underpaid?: boolean }
 export interface WithdrawalQuote { id: string; network: string; address: string; net: string; fee: string; amount: string; expiresAt: string }
+/** Read-only cost of a withdrawal: provider fee, total debited, and the most the player can receive (null if unknown). */
+export interface WithdrawalEstimate {
+  network: string; available: string; maxNet: string | null; quotedAt: string;
+  requested: { net: string; fee: string; total: string; enough: boolean } | null;
+}
 export const paymentsApi = {
   async requestReturn(key: string, reason: string) {
     return (await apiClient.post<ApiResponse<{ id: string; status: string }>>('/api/payments/fund-return-requests', { reason }, { headers: { 'Idempotency-Key': key } })).data.data!;
@@ -20,6 +25,9 @@ export const paymentsApi = {
   },
   async cancelDeposit(id: string) {
     return (await apiClient.post<ApiResponse<PaymentOrder>>(`/api/payments/deposits/${id}/cancel`)).data.data!;
+  },
+  async withdrawalEstimate(network: string, amount?: string) {
+    return (await apiClient.get<ApiResponse<WithdrawalEstimate>>('/api/payments/withdrawal-estimate', { params: { network, amount } })).data.data!;
   },
   async quote(network: string, address: string, amount: string) {
     return (await apiClient.post<ApiResponse<WithdrawalQuote>>('/api/payments/withdrawal-quotes', { network, address, amount })).data.data!;

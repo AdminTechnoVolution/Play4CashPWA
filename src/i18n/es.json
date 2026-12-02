@@ -1251,5 +1251,17 @@
   "deposit_expected_fee": "Comisión de red y servicio ≈",
   "deposit_expected_credit": "Recibirás ≈",
   "withdraw_trc20_only": "Los retiros se envían solo por la red TRC20 (Tron). Usa una dirección de Tron, que empieza por «T».",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Los retiros solo están disponibles por la red TRC20."
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Los retiros solo están disponibles por la red TRC20.",
+  "withdraw_max_receivable": "Puedes recibir hasta %s",
+  "withdraw_use_max": "Usar máximo",
+  "withdraw_balance_too_low_for_fee": "Tu saldo no alcanza para cubrir la comisión de red de un retiro.",
+  "withdraw_fee_estimated": "Comisión de red (estimada)",
+  "withdraw_balance_after": "Saldo después del retiro",
+  "withdraw_estimating": "Calculando comisión…",
+  "withdraw_total_exceeds_balance": "Con la comisión, el retiro descuenta {total} y tu saldo es {balance}. Puedes recibir hasta {max}.",
+  "withdraw_fee_explainer": "La comisión de red la cobra NOWPayments por enviar tus USDT en la blockchain. Se suma al importe que recibes y se descuenta de tu saldo. Play4Cash no cobra comisión adicional. Al calcular la comisión, la cifra queda fija por 2 minutos.",
+  "withdraw_fee_locked_note": "Esta comisión queda fija mientras la cotización esté vigente.",
+  "INVALID_WITHDRAWAL_ADDRESS": "La dirección no es válida para esta red. Revisa que esté completa y, en TRC20, que empiece por «T».",
+  "AMOUNT_MUST_BE_POSITIVE": "El importe debe ser mayor que cero.",
+  "INVALID_PROVIDER_FEE": "No pudimos obtener la comisión de red. Inténtalo de nuevo en unos minutos."
 }

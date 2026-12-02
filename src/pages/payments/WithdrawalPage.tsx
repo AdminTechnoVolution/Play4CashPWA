@@ -5,7 +5,7 @@ import {
   shieldCheckmarkOutline, timeOutline, warningOutline,
 } from 'ionicons/icons';
 import { paymentsApi } from '../../data/network/PaymentsApi';
-import type { PaymentNetwork, PaymentOrder, WithdrawalQuote } from '../../data/network/PaymentsApi';
+import type { PaymentNetwork, PaymentOrder, WithdrawalEstimate, WithdrawalQuote } from '../../data/network/PaymentsApi';
 import { getUserAccount } from '../../data/auth/AuthSessionStore';
 import { formatApiMessageForDisplay } from '../../i18n/ApiMessageDisplay';
 import { useT } from '../../i18n/translations';
@@ -18,6 +18,20 @@ import {
 import type { Balance } from './PaymentUi';
 
 const QUOTE_TTL_MS = 120000;
+const ESTIMATE_DEBOUNCE_MS = 450;
+
+/** Exact USDT subtraction on 6-decimal strings (display only; the server decides what is debited). */
+function minusUsdt(a: string, b: string): string {
+  const micro = (v: string) => {
+    const negative = v.trim().startsWith('-');
+    const [whole = '0', fraction = ''] = v.trim().replace('-', '').split('.');
+    const value = BigInt(whole || '0') * 1_000_000n + BigInt((fraction + '000000').slice(0, 6));
+    return negative ? -value : value;
+  };
+  const diff = micro(a) - micro(b);
+  const abs = diff < 0n ? -diff : diff;
+  return `${diff < 0n ? '-' : ''}${abs / 1_000_000n}.${String(abs % 1_000_000n).padStart(6, '0')}`;
+}
 
 /** 0 = email verification, 1 = balance reserved, 2 = on-chain payout, 4 = completed (all stages done). */
 function progressStep(status: string): number {
@@ -40,6 +54,8 @@ const WithdrawalPage: React.FC = () => {
   const [order, setOrder] = useState<PaymentOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [estimate, setEstimate] = useState<WithdrawalEstimate | null>(null);
+  const [estimating, setEstimating] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +77,25 @@ const WithdrawalPage: React.FC = () => {
 
   useOrderPolling(order, (next, funds) => { setOrder(next); setBalance(funds); });
 
+  // Live cost while typing: fee, total debited and the most the player can receive. Stale replies are dropped.
+  const validAmount = isValidAmount(amount);
+  useEffect(() => {
+    if (!network || order || quote) return;
+    let active = true;
+    setEstimating(true);
+    const timer = setTimeout(async () => {
+      try {
+        const next = await paymentsApi.withdrawalEstimate(network, validAmount ? amount : undefined);
+        if (active) setEstimate(next);
+      } catch {
+        if (active) setEstimate(current => (current ? { ...current, requested: null } : null));
+      } finally {
+        if (active) setEstimating(false);
+      }
+    }, ESTIMATE_DEBOUNCE_MS);
+    return () => { active = false; clearTimeout(timer); };
+  }, [network, amount, validAmount, order, quote, balance?.available]);
+
   const perform = async (work: () => Promise<void>) => {
     setLoading(true); setError('');
     try { await work(); } catch (e) { setError(formatApiMessageForDisplay((e as Error).message)); } finally { setLoading(false); }
@@ -79,10 +114,14 @@ const WithdrawalPage: React.FC = () => {
     setOrder(null); setQuote(null); setAmount(''); setError('');
   };
 
-  const validAmount = isValidAmount(amount);
   const exceedsBalance = !!balance && validAmount && Number(amount) > Number(balance.available);
   const amountError = amount && !validAmount ? t('recharge_error_amount_invalid')
     : exceedsBalance ? t('withdrawal_amount_exceeds_balance').replace('%s', `${formatUsdt(balance!.available)} USDT`) : '';
+  // Only trust a preview computed for exactly what is in the field.
+  const preview = validAmount && estimate?.requested && Number(estimate.requested.net) === Number(amount) ? estimate.requested : null;
+  const feeDoesNotFit = !!preview && !preview.enough;
+  const maxNet = estimate?.maxNet ?? null;
+  const cannotCoverFee = maxNet !== null && Number(maxNet) <= 0;
   const activeNetwork = order?.network ?? quote?.network ?? network;
 
   const pasteAddress = async () => {
@@ -125,9 +164,47 @@ const WithdrawalPage: React.FC = () => {
             <span className="p4c-field-suffix">USDT</span>
           </div>
           <p className="p4c-hint p4c-hint--error">{amountError}</p>
+          {!amountError && maxNet !== null && (
+            <div className="p4c-max-row">
+              {cannotCoverFee ? <span>{t('withdraw_balance_too_low_for_fee')}</span> : (
+                <>
+                  <span>{t('withdraw_max_receivable').replace('%s', `${formatUsdt(maxNet)} USDT`)}</span>
+                  <button type="button" className="p4c-field-action" disabled={loading}
+                    onClick={() => setAmount(formatUsdt(maxNet).replace(/,/g, ''))}>{t('withdraw_use_max')}</button>
+                </>
+              )}
+            </div>
+          )}
+
+          {validAmount && !exceedsBalance && (
+            <div aria-live="polite">
+              {preview ? (
+                <Receipt rows={[
+                  [t('withdraw_receive'), <span className="p4c-mono">{formatUsdt(preview.net)} USDT</span>],
+                  [t('withdraw_fee_estimated'), <span className="p4c-mono">+ {formatUsdt(preview.fee)} USDT</span>],
+                  [t('withdraw_total'), <span className="p4c-mono">{formatUsdt(preview.total)} USDT</span>, true],
+                  ...(balance && preview.enough
+                    ? [[t('withdraw_balance_after'), <span className="p4c-mono">{formatUsdt(minusUsdt(balance.available, preview.total))} USDT</span>] as [string, React.ReactNode]]
+                    : []),
+                ]} />
+              ) : (
+                <p className="p4c-hint">{estimating ? t('withdraw_estimating') : ''}</p>
+              )}
+              {feeDoesNotFit && balance && (
+                <Notice icon={alertCircleOutline} tone="error" role="alert">
+                  <p>{t('withdraw_total_exceeds_balance')
+                    .replace('{total}', `${formatUsdt(preview!.total)} USDT`)
+                    .replace('{balance}', `${formatUsdt(balance.available)} USDT`)
+                    .replace('{max}', `${formatUsdt(maxNet ?? '0')} USDT`)}</p>
+                </Notice>
+              )}
+            </div>
+          )}
+
+          <Notice icon={informationCircleOutline}><p>{t('withdraw_fee_explainer')}</p></Notice>
 
           <SovereignPrimaryButton onClick={requestQuote} loading={loading}
-            disabled={!validAmount || exceedsBalance || !network || address.trim().length < 10}>
+            disabled={!validAmount || exceedsBalance || feeDoesNotFit || cannotCoverFee || !network || address.trim().length < 10}>
             {t('withdraw_quote_button')}
           </SovereignPrimaryButton>
         </div>
@@ -166,11 +243,18 @@ const QuoteCard: React.FC<{
         [t('withdraw_fee'), <span className="p4c-mono">{formatUsdt(quote.fee)} USDT</span>],
         [t('withdraw_total'), <span className="p4c-mono">{formatUsdt(quote.amount)} USDT</span>],
         [t('withdraw_receive'), <span className="p4c-mono">{formatUsdt(quote.net)} USDT</span>, true],
+        ...(balance && !insufficient
+          ? [[t('withdraw_balance_after'), <span className="p4c-mono">{formatUsdt(minusUsdt(balance.available, quote.amount))} USDT</span>] as [string, React.ReactNode]]
+          : []),
       ]} />
+      <p className="p4c-hint" style={{ marginTop: '-6px' }}>{t('withdraw_fee_locked_note')}</p>
 
       {insufficient && (
         <Notice icon={alertCircleOutline} tone="error">
-          <p>{t('withdrawal_amount_exceeds_balance').replace('%s', `${formatUsdt(balance!.available)} USDT`)}</p>
+          <p>{t('withdraw_total_exceeds_balance')
+            .replace('{total}', `${formatUsdt(quote.amount)} USDT`)
+            .replace('{balance}', `${formatUsdt(balance!.available)} USDT`)
+            .replace('{max}', `${formatUsdt(minusUsdt(balance!.available, quote.fee).startsWith('-') ? '0' : minusUsdt(balance!.available, quote.fee))} USDT`)}</p>
         </Notice>
       )}
       {expired ? (

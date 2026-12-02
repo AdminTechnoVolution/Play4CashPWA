@@ -1211,5 +1211,17 @@
   "deposit_expected_fee": "Frais de réseau et de service ≈",
   "deposit_expected_credit": "Vous recevrez ≈",
   "withdraw_trc20_only": "Les retraits sont envoyés uniquement sur le réseau TRC20 (Tron). Utilisez une adresse Tron, qui commence par « T ».",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Les retraits ne sont disponibles que sur le réseau TRC20."
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Les retraits ne sont disponibles que sur le réseau TRC20.",
+  "withdraw_max_receivable": "Vous pouvez recevoir jusqu’à %s",
+  "withdraw_use_max": "Utiliser le maximum",
+  "withdraw_balance_too_low_for_fee": "Votre solde ne couvre pas les frais de réseau d’un retrait.",
+  "withdraw_fee_estimated": "Frais de réseau (estimés)",
+  "withdraw_balance_after": "Solde après le retrait",
+  "withdraw_estimating": "Calcul des frais…",
+  "withdraw_total_exceeds_balance": "Avec les frais, ce retrait prélève {total} et votre solde est de {balance}. Vous pouvez recevoir jusqu’à {max}.",
+  "withdraw_fee_explainer": "NOWPayments facture les frais de réseau pour envoyer vos USDT sur la blockchain. Ils s’ajoutent au montant que vous recevez et sont prélevés sur votre solde. Play4Cash ne facture aucuns frais supplémentaires. Une fois calculés, les frais restent fixes pendant 2 minutes.",
+  "withdraw_fee_locked_note": "Ces frais restent fixes tant que la cotation est valide.",
+  "INVALID_WITHDRAWAL_ADDRESS": "Cette adresse n’est pas valide pour ce réseau. Vérifiez qu’elle est complète et, sur TRC20, qu’elle commence par « T ».",
+  "AMOUNT_MUST_BE_POSITIVE": "Le montant doit être supérieur à zéro.",
+  "INVALID_PROVIDER_FEE": "Impossible d’obtenir les frais de réseau. Réessayez dans quelques minutes."
 }

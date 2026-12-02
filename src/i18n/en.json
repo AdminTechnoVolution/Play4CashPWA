@@ -1248,5 +1248,17 @@
   "deposit_expected_fee": "Network and service fee ≈",
   "deposit_expected_credit": "You will receive ≈",
   "withdraw_trc20_only": "Withdrawals are sent only on the TRC20 (Tron) network. Use a Tron address, which starts with “T”.",
-  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Withdrawals are only available on the TRC20 network."
+  "WITHDRAWAL_NETWORK_UNAVAILABLE": "Withdrawals are only available on the TRC20 network.",
+  "withdraw_max_receivable": "You can receive up to %s",
+  "withdraw_use_max": "Use max",
+  "withdraw_balance_too_low_for_fee": "Your balance does not cover the network fee of a withdrawal.",
+  "withdraw_fee_estimated": "Network fee (estimated)",
+  "withdraw_balance_after": "Balance after withdrawal",
+  "withdraw_estimating": "Calculating fee…",
+  "withdraw_total_exceeds_balance": "With the fee, this withdrawal takes {total} and your balance is {balance}. You can receive up to {max}.",
+  "withdraw_fee_explainer": "NOWPayments charges the network fee to send your USDT on the blockchain. It is added to the amount you receive and taken from your balance. Play4Cash charges no extra fee. When you calculate the fee, it stays fixed for 2 minutes.",
+  "withdraw_fee_locked_note": "This fee stays fixed while the quote is valid.",
+  "INVALID_WITHDRAWAL_ADDRESS": "This address is not valid for this network. Check that it is complete and, on TRC20, that it starts with “T”.",
+  "AMOUNT_MUST_BE_POSITIVE": "The amount must be greater than zero.",
+  "INVALID_PROVIDER_FEE": "We could not get the network fee. Please try again in a few minutes."
 }
