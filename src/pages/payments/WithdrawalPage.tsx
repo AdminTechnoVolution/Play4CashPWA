@@ -13,7 +13,7 @@ import { useDashboardStore } from '../../store/dashboardStore';
 import { SovereignPrimaryButton, SovereignSecondaryButton } from '../../ui/components/SovereignButton';
 import {
   BalanceHero, chains, failedStatuses, fieldInputStyle, formatUsdt, isValidAmount, Label, NetworkPicker, Notice, OrderHeader,
-  PaymentsLayout, Receipt, requestKey, ReturnRequestCard, Steps, success, terminal, useOrderPolling,
+  PaymentsLayout, Receipt, requestKey, ReturnRequestCard, Steps, success, terminal, useOrderPolling, ChainStatusPanel,
 } from './PaymentUi';
 import type { Balance } from './PaymentUi';
 
@@ -315,6 +315,9 @@ const WithdrawalOrderCard: React.FC<{ order: PaymentOrder; loading: boolean; onV
           <p className="p4c-result-text">{t('withdraw_sent_text').replace('%s', net)}</p>
         </div>
       )}
+
+      {(isConfirmed || order.status === 'processing' || order.txHash) && !isFailed && <ChainStatusPanel order={order} />}
+      {isConfirmed && <Notice icon={informationCircleOutline}><p>{t('withdraw_confirmed_delay_note')}</p></Notice>}
 
       {!isConfirmed && (
         <Receipt rows={[

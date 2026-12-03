@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonIcon, IonSkeletonText } from '@ionic/react';
-import { arrowDownOutline, arrowUpOutline, checkmarkCircle, checkmarkOutline, cubeOutline, flaskOutline, gameControllerOutline, helpBuoyOutline, walletOutline } from 'ionicons/icons';
+import { arrowDownOutline, arrowUpOutline, checkmarkCircle, checkmarkOutline, copyOutline, cubeOutline, chevronDownOutline, chevronUpOutline, flaskOutline, gameControllerOutline, helpBuoyOutline, walletOutline } from 'ionicons/icons';
 import { AppBackButton } from '../../navigation/AppBackButton';
 import { paymentsApi } from '../../data/network/PaymentsApi';
-import type { PaymentNetwork, PaymentOrder } from '../../data/network/PaymentsApi';
+import type { ChainStatus, PaymentNetwork, PaymentOrder } from '../../data/network/PaymentsApi';
 import { formatApiMessageForDisplay } from '../../i18n/ApiMessageDisplay';
 import { useT } from '../../i18n/translations';
 import { useLanguageStore } from '../../i18n/languageStore';
@@ -75,10 +75,13 @@ export function requestKey(storageKey: string, input: unknown): string {
   return key;
 }
 
-/** Polls a non-terminal order and the balance every 5 seconds. */
+/** A sent withdrawal whose on-chain hash the provider has not published yet (it usually follows within minutes). */
+export const awaitingTxHash = (order: PaymentOrder) => order.kind === 'withdrawal' && order.status === 'confirmed' && !order.txHash;
+
+/** Polls a non-terminal order (or a sent withdrawal still waiting for its hash) and the balance every 5 seconds. */
 export function useOrderPolling(order: PaymentOrder | null, onUpdate: (next: PaymentOrder, funds: Balance) => void) {
   useEffect(() => {
-    if (!order || terminal.has(order.status)) return;
+    if (!order || (terminal.has(order.status) && !awaitingTxHash(order))) return;
     let active = true;
     const timer = setInterval(async () => {
       try {
@@ -87,7 +90,7 @@ export function useOrderPolling(order: PaymentOrder | null, onUpdate: (next: Pay
       } catch { /* Keep the last known status while the connection recovers. */ }
     }, 5000);
     return () => { active = false; clearInterval(timer); };
-  }, [order?.id, order?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [order?.id, order?.status, order?.txHash]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export const PaymentsLayout: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
@@ -268,6 +271,93 @@ export const Receipt: React.FC<{ rows: Array<[string, React.ReactNode, boolean?]
 
 export const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id);
 
+async function copyText(text: string) {
+  if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
+  const input = document.createElement('textarea');
+  input.value = text;
+  input.style.position = 'fixed';
+  input.style.opacity = '0';
+  document.body.appendChild(input);
+  input.select();
+  document.execCommand('copy');
+  input.remove();
+}
+
+const CHAIN_DONE = new Set(['finalized', 'failed', 'mismatch']);
+
+/** Copyable shortened hash. */
+const HashValue: React.FC<{ hash: string }> = ({ hash }) => {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await copyText(hash); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+      <span className="p4c-mono" title={hash}>{hash.slice(0, 8)}…{hash.slice(-6)}</span>
+      <button type="button" onClick={copy} aria-label={t('withdraw_hash_copy')}
+        style={{ background: 'none', border: 0, padding: 0, color: copied ? success : 'var(--sovereign-gold)', display: 'inline-flex', cursor: 'pointer', fontSize: '16px' }}>
+        <IonIcon icon={copied ? checkmarkOutline : copyOutline} />
+      </button>
+    </span>
+  );
+};
+
+/** Live on-chain status of a withdrawal, read through our API so the player never leaves the app. */
+export const ChainStatusPanel: React.FC<{ order: PaymentOrder }> = ({ order }) => {
+  const t = useT();
+  const lang = useLanguageStore(s => s.lang);
+  const [chain, setChain] = useState<ChainStatus | null>(null);
+  useEffect(() => {
+    if (!order.txHash) { setChain(null); return; }
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      let next: ChainStatus | null = null;
+      try { next = await paymentsApi.chainStatus(order.id); if (active) setChain(next); } catch { /* keep last known */ }
+      if (active && !(next && CHAIN_DONE.has(next.state))) timer = setTimeout(load, 10000);
+    };
+    void load();
+    return () => { active = false; if (timer) clearTimeout(timer); };
+  }, [order.id, order.txHash]);
+
+  if (!order.txHash) {
+    return (
+      <div className="p4c-receipt">
+        <div className="p4c-receipt-row"><span>{t('chain_title')}</span><span className="p4c-live">{t('withdraw_hash_pending')}</span></div>
+      </div>
+    );
+  }
+  const state = chain?.state ?? 'checking';
+  const bad = state === 'failed' || state === 'mismatch';
+  const color = state === 'finalized' ? success : bad ? 'var(--sovereign-error)' : 'var(--sovereign-gold)';
+  const step = state === 'finalized' ? 3 : state === 'confirming' ? 2 : state === 'pending' ? 1 : 0;
+  const rows: Array<[string, React.ReactNode, boolean?]> = [[t('withdraw_tx_hash'), <HashValue hash={order.txHash} />]];
+  if (chain?.blockNumber) rows.push([t('chain_block'), <span className="p4c-mono">#{chain.blockNumber.toLocaleString(lang)}</span>]);
+  if (chain?.confirmations !== undefined && chain.blockNumber) rows.push([t('chain_confirmations'), <span className="p4c-mono">{chain.confirmations.toLocaleString(lang)}</span>]);
+  if (chain?.timestamp) rows.push([t('chain_time'), <time dateTime={chain.timestamp}>{new Date(chain.timestamp).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'medium' })}</time>]);
+  if (chain?.received) rows.push([t('chain_received'), <span className="p4c-mono" style={{ color: success }}>{formatUsdt(chain.received)} USDT</span>, true]);
+  return (
+    <div className="p4c-receipt" aria-live="polite">
+      <div className="p4c-receipt-row p4c-receipt-row--strong">
+        <span>{t('chain_title')}</span>
+        <span style={{ color, display: 'inline-flex', alignItems: 'center', gap: '6px' }} className={CHAIN_DONE.has(state) ? undefined : 'p4c-live'}>
+          {t(`chain_state_${state}`)}
+        </span>
+      </div>
+      {!bad && (
+        <div style={{ padding: '10px 0 0' }}>
+          <Steps step={step} labels={[t('chain_step_sent'), t('chain_step_block'), t('chain_step_final')]} />
+        </div>
+      )}
+      {rows.map(([label, value, strong]) => (
+        <div key={label} className={`p4c-receipt-row${strong ? ' p4c-receipt-row--strong' : ''}`}><span>{label}</span><span>{value}</span></div>
+      ))}
+      <p className="p4c-hint" style={{ margin: '8px 0 0' }}>{t(`chain_note_${state}`)}</p>
+    </div>
+  );
+};
+
 /** IonInput styling inside a `.p4c-field` wrapper. */
 export const fieldInputStyle = {
   '--background': 'transparent',
@@ -325,7 +415,10 @@ export const PaymentOrderRow: React.FC<{ order: PaymentOrder }> = ({ order }) =>
   const statusColor = order.status === 'confirmed' ? success : failed ? 'var(--sovereign-error)' : 'var(--sovereign-gold)';
   const kindColor = deposit ? success : 'var(--sovereign-gold)';
   const value = formatUsdt(deposit ? order.credited ?? order.amount : order.amount);
+  const [showChain, setShowChain] = useState(false);
+  const canTrack = !deposit && (order.txHash || order.status === 'confirmed');
   return (
+    <>
     <div className="p4c-tx">
       <div className="p4c-tx-icon" style={{ color: kindColor }}><IonIcon icon={deposit ? arrowDownOutline : arrowUpOutline} /></div>
       <div className="p4c-tx-main">
@@ -340,7 +433,16 @@ export const PaymentOrderRow: React.FC<{ order: PaymentOrder }> = ({ order }) =>
           {failed ? '' : deposit ? '+' : '−'}{value}
         </strong>
         <span style={{ color: statusColor }}>{t(`${deposit ? 'deposit' : 'withdraw'}_status_${status}`)}</span>
+        {canTrack && (
+          <button type="button" onClick={() => setShowChain(v => !v)} aria-expanded={showChain}
+            style={{ background: 'none', border: 0, padding: 0, marginTop: '2px', color: 'var(--sovereign-gold)', fontSize: '12px', fontWeight: 600,
+              display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '3px', marginLeft: 'auto', cursor: 'pointer' }}>
+            {t('chain_toggle')} <IonIcon icon={showChain ? chevronUpOutline : chevronDownOutline} />
+          </button>
+        )}
       </div>
     </div>
+    {showChain && <div style={{ marginTop: '10px' }}><ChainStatusPanel order={order} /></div>}
+    </>
   );
 };
