@@ -38,8 +38,7 @@ import {
 import { apiRepository } from '../../data/network/ApiRepository';
 import { paymentsApi } from '../../data/network/PaymentsApi';
 import type { PaymentOrder } from '../../data/network/PaymentsApi';
-import { getUserAccount } from '../../data/auth/AuthSessionStore';
-import { PaymentOrderRow, ReturnRequestCard } from '../payments/PaymentUi';
+import { PaymentOrderRow } from '../payments/PaymentUi';
 import { formatApiMessageForDisplay } from '../../i18n/ApiMessageDisplay';
 import '../../ui/theme/variables.css';
 import type { GameHistoryItem, TournamentHistoryItem } from '../../data/models/ApiModels';
@@ -259,12 +258,6 @@ const TransactionHistoryPage: React.FC = () => {
               </IonList>
             );
           })()}
-
-          {(activeTab === 'deposits' || activeTab === 'withdrawals') && (
-            <div style={{ marginTop: '16px' }}>
-              <ReturnRequestCard storageKey={`p4c:payment:${getUserAccount()?.id ?? ''}:history`} />
-            </div>
-          )}
 
           {/* GAMES TAB */}
           {activeTab === 'games' && (

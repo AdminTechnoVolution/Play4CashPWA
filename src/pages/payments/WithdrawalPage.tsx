@@ -18,6 +18,8 @@ import {
 import type { Balance } from './PaymentUi';
 
 const QUOTE_TTL_MS = 120000;
+/** Eligibility refusals: the player cannot withdraw by the normal flow and may only ask for a supervised return. */
+const WITHDRAWAL_BLOCKED = new Set(['PAYMENTS_USER_NOT_ACTIVE', 'PAYMENTS_ADULT_REQUIRED']);
 const ESTIMATE_DEBOUNCE_MS = 450;
 
 /** Address shape per payout network, checked before asking NOWPayments (which still validates it). */
@@ -64,6 +66,7 @@ const WithdrawalPage: React.FC = () => {
   const [error, setError] = useState('');
   const [estimate, setEstimate] = useState<WithdrawalEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
+  const [blocked, setBlocked] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -95,8 +98,11 @@ const WithdrawalPage: React.FC = () => {
       try {
         const next = await paymentsApi.withdrawalEstimate(network, validAmount ? amount : undefined);
         if (active) setEstimate(next);
-      } catch {
-        if (active) setEstimate(current => (current ? { ...current, requested: null } : null));
+      } catch (e) {
+        if (!active) return;
+        const code = (e as Error).message;
+        if (WITHDRAWAL_BLOCKED.has(code)) setBlocked(code);
+        setEstimate(current => (current ? { ...current, requested: null } : null));
       } finally {
         if (active) setEstimating(false);
       }
@@ -106,7 +112,11 @@ const WithdrawalPage: React.FC = () => {
 
   const perform = async (work: () => Promise<void>) => {
     setLoading(true); setError('');
-    try { await work(); } catch (e) { setError(formatApiMessageForDisplay((e as Error).message)); } finally { setLoading(false); }
+    try { await work(); } catch (e) {
+      const code = (e as Error).message;
+      if (WITHDRAWAL_BLOCKED.has(code)) setBlocked(code);
+      else setError(formatApiMessageForDisplay(code));
+    } finally { setLoading(false); }
   };
   const remember = (next: PaymentOrder) => { setOrder(next); sessionStorage.setItem(`${storageKey}:order`, next.id); };
   const requestQuote = () => perform(async () => setQuote(await paymentsApi.quote(network, address.trim(), amount)));
@@ -148,6 +158,13 @@ const WithdrawalPage: React.FC = () => {
 
       {order ? (
         <WithdrawalOrderCard order={order} loading={loading} onVerify={verify} onNew={reset} />
+      ) : blocked ? (
+        <>
+          <Notice icon={alertCircleOutline} tone="error" role="alert">
+            <p>{formatApiMessageForDisplay(blocked)} {t('withdraw_blocked_return_hint')}</p>
+          </Notice>
+          <ReturnRequestCard storageKey={storageKey} />
+        </>
       ) : quote ? (
         <QuoteCard quote={quote} balance={balance} loading={loading} onConfirm={() => confirm(quote)} onRefresh={requestQuote} onEdit={() => setQuote(null)} />
       ) : (
@@ -221,8 +238,6 @@ const WithdrawalPage: React.FC = () => {
           </SovereignPrimaryButton>
         </div>
       )}
-
-      <ReturnRequestCard storageKey={storageKey} />
     </PaymentsLayout>
   );
 };
